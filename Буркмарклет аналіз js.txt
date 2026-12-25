@@ -1,0 +1,53 @@
+javascript:(function(){
+  const types = ['Лк','Лб','Пз','Конс','Екз','Зал'];
+  const stats = {};
+  let found = false;
+
+  const tables = Array.from(document.querySelectorAll('table')).filter(t =>
+    /Понеділок|Вівторок|Середа|Четвер|П'ятниця|Субота|Неділя/i.test(t.innerText)
+  );
+
+  const topTables = tables.filter(t => !t.parentElement.closest('table'));
+
+  topTables.forEach(table => {
+    found = true;
+
+    const cells = Array.from(table.querySelectorAll('td')).filter(td => !td.parentElement.closest('td'));
+
+    cells.forEach(td => {
+      const raw = td.innerText.trim();
+      if (!raw) return;
+
+      const lines = raw.split(/\n+/).map(s => s.trim()).filter(Boolean);
+      const colspan = td.colSpan || 1;
+
+      lines.forEach(line => {
+        for (const t of types) {
+          const re = new RegExp('(^|[\\s(])' + t + '(?=[\\s),]|$)');
+          if (!re.test(line)) continue;
+
+          const idx = line.search(re);
+          const subject = line.slice(0, idx).trim();
+          if (!subject) continue;
+
+          if (!stats[subject]) stats[subject] = {};
+          stats[subject][t] = (stats[subject][t] || 0) + colspan;
+        }
+      });
+    });
+  });
+
+  if (!found) {
+    alert('Таблиця розкладу не знайдена. Відкрийте сторінку розкладу cist.nure.ua.');
+    return;
+  }
+
+  console.table(stats);
+
+  let out = 'Навантаження (з урахуванням об’єднаних ячеек):\n\n';
+  Object.keys(stats).sort().forEach(subj => {
+    const parts = Object.entries(stats[subj]).map(([k, v]) => `${k}=${v}`).join(', ');
+    out += `${subj}: ${parts}\n`;
+  });
+  alert(out);
+})();
